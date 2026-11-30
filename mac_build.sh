@@ -19,7 +19,8 @@ if [ ! -f "$LIB/libMoltenVK.dylib" ]; then
   T=$(mktemp -d); cd "$T"
   curl -L -O https://github.com/KhronosGroup/MoltenVK/releases/download/v1.4.1/MoltenVK-macos-privateapi.tar
   tar xf MoltenVK-macos-privateapi.tar
-  sudo mkdir -p "$LIB"; sudo cp MoltenVK/lib/libMoltenVK.dylib "$LIB/"
+  D=$(find . -path "*dynamic/dylib/macOS/libMoltenVK.dylib" | head -1); [ -n "$D" ] || D=$(find . -name libMoltenVK.dylib | head -1)
+  sudo mkdir -p "$LIB" /usr/local/lib; sudo cp "$D" "$LIB/"; sudo cp "$D" /usr/local/lib/
 fi
 echo "== 4/5 Forráskód"
 cd ~
