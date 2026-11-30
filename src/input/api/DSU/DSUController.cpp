@@ -100,6 +100,18 @@ PositionVisibility DSUController::GetPositionVisibility()
 	return (state.data.tpad1.active || state.data.tpad2.active) ? PositionVisibility::FULL : PositionVisibility::NONE;
 }
 
+bool DSUController::has_gyro_pointer()
+{
+	return is_connected() && m_provider->get_state(m_index).ptr_valid;
+}
+
+glm::vec2 DSUController::get_gyro_pointer()
+{
+	const auto& cfg = GetDSUGyroPointerConfig();
+	const auto state = m_provider->get_state(m_index);
+	return glm::vec2{0.5f + 0.5f * state.ptr_yaw / cfg.range_yaw, 0.5f - 0.5f * state.ptr_pitch / cfg.range_pitch};
+}
+
 std::string DSUController::get_button_name(uint64 button) const
 {
 	switch (button)

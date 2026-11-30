@@ -120,6 +120,9 @@ public:
 	virtual glm::vec2 get_position() { return {}; }
 	virtual glm::vec2 get_prev_position() { return {}; }
 	virtual PositionVisibility GetPositionVisibility() {return PositionVisibility::NONE;};
+	// gyro-based IR pointer (used only by emulated Wiimotes)
+	virtual bool has_gyro_pointer() { return false; }
+	virtual glm::vec2 get_gyro_pointer() { return {0.5f, 0.5f}; }
 
 	virtual bool has_rumble() { return false; }
 	virtual void start_rumble() {}

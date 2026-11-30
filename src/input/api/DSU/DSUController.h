@@ -33,6 +33,8 @@ public:
 	glm::vec2 get_position() override;
 	glm::vec2 get_prev_position() override;
 	PositionVisibility GetPositionVisibility() override;
+	bool has_gyro_pointer() override;
+	glm::vec2 get_gyro_pointer() override;
 
 	std::string get_button_name(uint64 button) const override;
 

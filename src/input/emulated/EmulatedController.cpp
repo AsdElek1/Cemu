@@ -207,6 +207,23 @@ glm::vec2 EmulatedController::get_prev_position() const
 	return {};
 }
 
+bool EmulatedController::has_gyro_pointer() const
+{
+	std::shared_lock lock(m_mutex);
+	return std::any_of(m_controllers.cbegin(), m_controllers.cend(), [](const auto& c) {return c->use_motion() && c->has_gyro_pointer(); });
+}
+
+glm::vec2 EmulatedController::get_gyro_pointer() const
+{
+	std::shared_lock lock(m_mutex);
+	for (const auto& controller : m_controllers)
+	{
+		if (controller->use_motion() && controller->has_gyro_pointer())
+			return controller->get_gyro_pointer();
+	}
+	return {0.5f, 0.5f};
+}
+
 PositionVisibility EmulatedController::GetPositionVisibility() const
 {
 	std::shared_lock lock(m_mutex);

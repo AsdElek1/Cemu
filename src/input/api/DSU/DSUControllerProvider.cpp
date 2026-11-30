@@ -1,5 +1,40 @@
 #include "input/api/DSU/DSUControllerProvider.h"
 #include "input/api/DSU/DSUController.h"
+#include "config/ActiveSettings.h"
+#include <fstream>
+
+const DSUGyroPointerConfig& GetDSUGyroPointerConfig()
+{
+	// optional tuning file: <Cemu user data>/dsu_pointer.txt, lines like "yaw_axis=y"
+	static DSUGyroPointerConfig cfg = []()
+	{
+		DSUGyroPointerConfig c;
+		std::ifstream f(ActiveSettings::GetUserDataPath("dsu_pointer.txt"));
+		std::string line;
+		while (std::getline(f, line))
+		{
+			const auto eq = line.find('=');
+			if (eq == std::string::npos || line[0] == '#')
+				continue;
+			std::string k = line.substr(0, eq), v = line.substr(eq + 1);
+			while (!v.empty() && (v.back() == '\r' || v.back() == ' ')) v.pop_back();
+			try
+			{
+				auto axis = [](const std::string& s) { return s == "x" ? 0 : (s == "z" ? 2 : 1); };
+				if (k == "enabled") c.enabled = v != "0";
+				else if (k == "yaw_axis") c.yaw_axis = axis(v);
+				else if (k == "pitch_axis") c.pitch_axis = axis(v);
+				else if (k == "invert_x") c.yaw_sign = v == "1" ? -c.yaw_sign : c.yaw_sign;
+				else if (k == "invert_y") c.pitch_sign = v == "1" ? -c.pitch_sign : c.pitch_sign;
+				else if (k == "range_x") c.range_yaw = std::stof(v);
+				else if (k == "range_y") c.range_pitch = std::stof(v);
+			}
+			catch (...) {}
+		}
+		return c;
+	}();
+	return cfg;
+}
 
 DSUControllerProvider::DSUControllerProvider()
 	: base_type(), m_uid(rand())
@@ -362,6 +397,18 @@ void DSUControllerProvider::integrate_motion(uint8_t index, const DataResponse& 
 	                                            -acc.z);
 
 	m_state[index].motion_sample = m_motion_handler[index].getMotionSample();
+
+	// integrate angular velocity into a pointer angle; pushing past the edge drags the center along (natural recentering)
+	const auto& pcfg = GetDSUGyroPointerConfig();
+	if (pcfg.enabled)
+	{
+		const float g[3] = {gyro.x, gyro.y, gyro.z};
+		const float dt = (float)std::min(elapsedTimeD, 0.05);
+		auto& st = m_state[index];
+		st.ptr_yaw = std::clamp(st.ptr_yaw + pcfg.yaw_sign * g[pcfg.yaw_axis] * dt, -pcfg.range_yaw, pcfg.range_yaw);
+		st.ptr_pitch = std::clamp(st.ptr_pitch + pcfg.pitch_sign * g[pcfg.pitch_axis] * dt, -pcfg.range_pitch, pcfg.range_pitch);
+		st.ptr_valid = true;
+	}
 }
 
 DSUControllerProvider::ControllerState& DSUControllerProvider::ControllerState::operator=(const PortInfo& port_info)

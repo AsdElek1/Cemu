@@ -328,6 +328,20 @@ void WPADController::KPADRead(KPADStatus_t& status, const BtnRepeat& repeat)
 		status.vec.y = delta.y;
 		status.speed = glm::length(delta);
 	}
+	else if (has_gyro_pointer())
+	{
+		// phone/controller gyro used as Wiimote IR pointer
+		status.dpd_valid_fg = 2;
+		const auto position = get_gyro_pointer();
+		const auto pos = (position * 2.0f) - 1.0f;
+		status.pos.x = pos.x;
+		status.pos.y = pos.y;
+		const auto delta = position - m_last_gyro_pointer;
+		status.vec.x = delta.x;
+		status.vec.y = delta.y;
+		status.speed = glm::length(delta);
+		m_last_gyro_pointer = position;
+	}
 	else
 		status.dpd_valid_fg = 0;
 

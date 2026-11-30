@@ -38,6 +38,18 @@ struct DSUProviderSettings : public ControllerProviderSettings
 };
 
 
+struct DSUGyroPointerConfig
+{
+	bool enabled = true;
+	int yaw_axis = 1;   // DSU gyro: 0=x (pitch), 1=y (yaw), 2=z (roll)
+	int pitch_axis = 0;
+	float yaw_sign = -1.0f;
+	float pitch_sign = 1.0f;
+	float range_yaw = 25.0f;   // degrees from center to screen edge
+	float range_pitch = 15.0f;
+};
+const DSUGyroPointerConfig& GetDSUGyroPointerConfig();
+
 class DSUControllerProvider : public ControllerProvider<DSUProviderSettings>
 {
 	friend class DSUController;
@@ -54,6 +66,10 @@ public:
 		PortInfoData info{};
 		DataResponseData data{};
 		MotionSample motion_sample{};
+		// gyro pointer (degrees, clamped to the configured range)
+		float ptr_yaw = 0.0f;
+		float ptr_pitch = 0.0f;
+		bool ptr_valid = false;
 
 		ControllerState& operator=(const PortInfo& port_info);
 		ControllerState& operator=(const DataResponse& data_response);
